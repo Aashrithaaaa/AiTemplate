@@ -1,11 +1,8 @@
-
-
-
 # memory.py
 
 # Stores message history per session ID
 chat_memory = {}  
-MAX_HISTORY = 10  # Keep last 10 messages per session
+MAX_HISTORY = 20  # Increased from 10 to 20 for better context
 
 
 def get_history(session_id: str):

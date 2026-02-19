@@ -1,23 +1,49 @@
-/* Navbar.css */
+/* ================= NAVBAR ================= */
+
 .navbar {
-  height: 64px;
-  background: #9cc0e3;  /* light */
-  color: #0f172a;
-  border-bottom: 1px solid #e5e7eb;
+  height: 60px;
+  padding: 0 32px;
   display: flex;
   align-items: center;
-  padding: 0 24px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
   z-index: 100;
 }
 
+.navbar-logo {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+}
 
-.navbar a {
-  color: #e5e7eb;
+.navbar-links {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.navbar-links a {
   text-decoration: none;
-  margin-left: 16px;
+  color: #374151;
   font-weight: 500;
 }
 
-.navbar a:hover {
-  color: white;
+.navbar-links a:hover {
+  color: #4f46e5;
+}
+
+/* ================= LOGOUT ================= */
+
+.logout-btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.logout-btn:hover {
+  background: #f3f4f6;
 }

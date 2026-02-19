@@ -1,10 +1,4 @@
-
-
-
-
-
-# gemini_chat.py
-
+# gemini_chat.py - FINAL WORKING VERSION
 import os
 from typing import List, Dict, Any
 from dotenv import load_dotenv
@@ -13,103 +7,80 @@ import google.generativeai as genai
 from rag_engine import build_context
 from memory import get_history, add_message
 
-# Load environment variables
 load_dotenv()
 
 API_KEY = os.getenv("GEMINI_API_KEY")
 if not API_KEY:
     raise RuntimeError("GEMINI_API_KEY not set in .env")
 
-# Configure Gemini API
 genai.configure(api_key=API_KEY)
-
-# ✅ Correct model name (without "models/")
 model = genai.GenerativeModel("gemini-2.5-flash")
 
-
-def chat_with_rag(session_id: str, user_prompt: str) -> str:
+def chat_with_rag(chat_id: str, user_prompt: str) -> str:
     """
-    RAG + Chat memory document assistant.
-    Takes user prompt, retrieves document context, applies rules,
-    and generates structured sections for the frontend.
-    Fully conversational RAG-based chat. 
-      - Uses document context for facts. 
-      - Remembers previous turns via session_id. 
-      - Supports ANY natural prompts. 
-      - If the user asks for multiple sections (Executive Summary, Abstract, Results, etc.), 
-        it formats the output as a mini-report with bold headings.
+    Main chat function that works with MongoDB.
+    chat_id: The session/chat ID from frontend
+    user_prompt: User's message
+    Returns: AI response
     """
-
-    # 1️⃣ Retrieve relevant chunks using RAG
+    print(f"🤖 AI Processing - Chat ID: {chat_id[:10]}...")
+    
+    # Use chat_id as session_id for memory.py compatibility
+    session_id = chat_id
+    
+    # 1️⃣ Get RAG context from uploaded documents
     context = build_context(user_prompt, top_k=10)
     if not context.strip():
-        context = "No relevant information was found in the document."
+        context = "No relevant information was found in the uploaded documents."
+        print("ℹ️  No document context found")
 
-    # 2️⃣ Create system instructions
-    system_prompt = f"""
-You are an AI document-writing assistant.
+    # 2️⃣ Build instruction with context
+    instruction_block = f"""
+You are TempOGen - an AI document template generation assistant.
 
-Your role is to help the user build, expand, or rewrite sections of a document
-based on BOTH:
-1. Retrieved document context
-2. Conversation history
-
-RULES:
-- If the user asks to add/create a section → WRITE ONLY that section.
-- If user asks to rewrite/shorten/expand → MODIFY ONLY that section.
-- Do NOT rewrite the whole document unless asked explicitly.
-- For high-level sections (Abstract, Introduction, Summary, Conclusion), 
-  you may synthesize from document meaning.
-
-- For specific factual questions, use the retrieved context and cite using [1], [2].
-- Format every section like:
-- If the user asks for one or more report sections (for example: 
-  Executive Summary, Abstract, Introduction, Methodology, Results, Discussion, 
-  Conclusion, Dataset, Future Work, Summary), then format the answer as a mini-report: * Use bold markdown headings for each requested section, e.g.:  
-  **Executive Summary**  
-    <content here>  
-  **Abstract**  
-    <content here> 
-   **Results** 
-    <content here>
-
-  **Section Title**
-  Your content...
-
-Document Context:
+**CONTEXT FROM USER'S UPLOADED DOCUMENTS:**
 {context}
+
+**USER'S REQUEST:**
+{user_prompt}
+
+**INSTRUCTIONS:**
+- Generate ONLY what the user asks for
+- Use document context when relevant
+- Format with **bold headings** for sections
+- Be concise and professional
+- Output in markdown format
 """.strip()
 
-    # 3️⃣ Build messages in Gemini format
+    # 3️⃣ Get conversation history from memory
     messages: List[Dict[str, Any]] = []
-
-    # System prompt (Gemini-style = user role)
-    messages.append({
-        "role": "user",
-        "parts": [system_prompt]
-    })
-
-    # Add memory history
     history = get_history(session_id)
+    
+    print(f"📜 History loaded: {len(history)} messages")
+    
     for msg in history:
         messages.append({
             "role": msg["role"],
             "parts": [msg["content"]]
         })
 
-    # Current user query
+    # 4️⃣ Add current user message
     messages.append({
         "role": "user",
-        "parts": [user_prompt]
+        "parts": [instruction_block]
     })
 
-    # 4️⃣ Generate completion using Gemini
-    response = model.generate_content(messages)
-    answer = response.text.strip()
+    # 5️⃣ Generate response
+    try:
+        response = model.generate_content(messages)
+        answer = response.text.strip()
+        print(f"✅ AI Response generated ({len(answer)} chars)")
+    except Exception as e:
+        print(f"❌ AI Error: {e}")
+        answer = "I apologize, but I encountered an error. Please try again."
 
-    # 5️⃣ Save memory
+    # 6️⃣ Save to memory (in-memory, not MongoDB)
     add_message(session_id, "user", user_prompt)
     add_message(session_id, "model", answer)
 
     return answer
-

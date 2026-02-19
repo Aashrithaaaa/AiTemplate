@@ -18,5 +18,28 @@ openpyxl
 
 
 python-dotenv
+fastapi
+uvicorn
+python-dotenv
+
+# RAG + embeddings
+sentence-transformers
+faiss-cpu
+
+# Document loaders
+pypdf
+python-docx
+python-pptx
+pandas
+openpyxl
+
+# PDF export
+reportlab
+
+# Gemini
+google-generativeai
+
+# Optional (future)
+numpy
 
 
